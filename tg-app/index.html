@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport-fit=cover для iPhone — контент заходит под «чёлку» и домашний индикатор -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2AABEE">
+  <title>ДВ Морепродукты</title>
+
+  <!-- Telegram Web App SDK — обязательно первым, до скриптов приложения -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       ЭКРАН 1: КАТАЛОГ (стартовый)
+  ═══════════════════════════════════════════════════════════════ -->
+  <div id="screen-catalog" class="screen active">
+
+    <header class="app-header">
+      <div class="header-title">🦀 ДВ Морепродукты</div>
+      <div class="header-sub">Икра · Рыба · Краб с Дальнего Востока</div>
+    </header>
+
+    <!-- Горизонтально скроллируемые вкладки категорий — рендерятся из data.js -->
+    <div class="category-scroll">
+      <div class="category-tabs" id="category-tabs">
+        <!-- Заполняется renderCategoryTabs() в app.js -->
+      </div>
+    </div>
+
+    <!-- Список карточек товаров — рендерится из data.js -->
+    <div class="product-list" id="product-list">
+      <!-- Заполняется renderProductList() в app.js -->
+    </div>
+
+  </div><!-- /screen-catalog -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       ЭКРАН 2: ДЕТАЛИ ТОВАРА (открывается поверх каталога)
+  ═══════════════════════════════════════════════════════════════ -->
+  <div id="screen-product" class="screen">
+
+    <!-- Герой-блок с цветным фоном: цвет меняется по категории через CSS-класс -->
+    <div class="product-hero" id="product-hero">
+      <button class="back-btn" id="back-btn">← Назад</button>
+      <div class="product-emoji-large" id="product-emoji-large"></div>
+      <div class="product-hero-name" id="product-hero-name"></div>
+      <div class="product-hero-form" id="product-hero-form"></div>
+      <div class="origin-badge" id="product-origin"></div>
+    </div>
+
+    <!-- Скроллируемое тело: цены + описание + кнопки -->
+    <div class="product-body" id="product-body">
+      <div id="price-block"></div>
+      <div id="product-desc"></div>
+      <div id="product-actions"></div>
+    </div>
+
+  </div><!-- /screen-product -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       ЭКРАН 3: ПРАЙС-ЛИСТ
+  ═══════════════════════════════════════════════════════════════ -->
+  <div id="screen-price" class="screen">
+
+    <header class="app-header">
+      <div class="header-title">📋 Актуальный прайс</div>
+      <div class="header-sub" id="price-updated-label"></div>
+    </header>
+
+    <!-- Таблица цен по категориям -->
+    <div class="price-list-screen-body" id="price-list-body">
+      <!-- Заполняется renderPriceList() в app.js -->
+    </div>
+
+    <div class="price-footer">
+      <button class="btn-primary" id="btn-request-price">
+        Запросить КП / прайс на e-mail
+      </button>
+    </div>
+
+  </div><!-- /screen-price -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       ЭКРАН 4: КОНТАКТЫ
+  ═══════════════════════════════════════════════════════════════ -->
+  <div id="screen-contacts" class="screen">
+
+    <header class="app-header">
+      <div class="header-title">📞 Контакты</div>
+      <div class="header-sub">Алексей — оптовые поставки ДВ</div>
+    </header>
+
+    <!-- Карточки с контактами — рендерятся из data.js -->
+    <div class="contacts-body" id="contacts-body">
+      <!-- Заполняется renderContacts() в app.js -->
+    </div>
+
+  </div><!-- /screen-contacts -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       НИЖНЯЯ НАВИГАЦИЯ
+  ═══════════════════════════════════════════════════════════════ -->
+  <nav class="bottom-nav" id="bottom-nav">
+
+    <button class="nav-btn active" data-screen="catalog">
+      <span class="nav-icon">🛒</span>
+      <span class="nav-label">Каталог</span>
+    </button>
+
+    <button class="nav-btn" data-screen="price">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">Прайс</span>
+    </button>
+
+    <button class="nav-btn" data-screen="contacts">
+      <span class="nav-icon">📞</span>
+      <span class="nav-label">Контакты</span>
+    </button>
+
+  </nav>
+
+</div><!-- /app -->
+
+<!-- data.js загружается первым — он определяет CATALOG, COMPANY и вспомогательные функции -->
+<script src="js/data.js"></script>
+<!-- app.js использует данные из data.js -->
+<script src="js/app.js"></script>
+
+</body>
+</html>
