@@ -7,10 +7,13 @@ from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import MenuButtonWebApp, WebAppInfo
 
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+
 from config import BOT_TOKEN, MINI_APP_URL
 from handlers import catalog, common, content, dialog_notification, kp, kp_auto, price, style, voice
 from middleware.owner import OwnerOnlyMiddleware
 from polling.max_dialog_loop import run_max_dialog_loop
+from agents.analyst import send_morning_digest
 
 
 logging.basicConfig(level=logging.INFO)
@@ -41,6 +44,10 @@ async def main() -> None:
         await bot.set_chat_menu_button(
             menu_button=MenuButtonWebApp(text="Открыть сайт", web_app=WebAppInfo(url=MINI_APP_URL))
         )
+
+    scheduler = AsyncIOScheduler()
+    scheduler.add_job(send_morning_digest, "cron", hour=6, minute=0, args=[bot])
+    scheduler.start()
 
     asyncio.create_task(run_max_dialog_loop(bot))
     await bot.delete_webhook(drop_pending_updates=True)
