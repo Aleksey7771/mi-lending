@@ -57,6 +57,18 @@ CREATE TABLE IF NOT EXISTS client_dialogs (
     cancelled    INTEGER DEFAULT 0,
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS inquiries (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    source       TEXT    DEFAULT 'owner',
+    client_name  TEXT    NOT NULL,
+    request_text TEXT,
+    items_json   TEXT,
+    kp_path      TEXT,
+    status       TEXT    DEFAULT 'draft',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    sent_at      DATETIME
+);
 """
 
 
