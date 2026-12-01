@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from aiogram import Bot
 
@@ -9,10 +10,12 @@ from db.inquiries import get_inquiries_since
 
 logger = logging.getLogger(__name__)
 
+_VL_TZ = ZoneInfo("Asia/Vladivostok")
+
 
 async def send_morning_digest(bot: Bot) -> None:
     """Send the owner a daily summary of KPs created and sent in the last 24 hours."""
-    since = (datetime.now() - timedelta(hours=24)).isoformat(timespec="seconds")
+    since = (datetime.now(tz=_VL_TZ) - timedelta(hours=24)).isoformat(timespec="seconds")
 
     async with get_db() as db:
         rows = await get_inquiries_since(db, since)
@@ -21,7 +24,7 @@ async def send_morning_digest(bot: Bot) -> None:
     sent = [r for r in rows if r["status"] == "sent"]
     draft = [r for r in rows if r["status"] == "draft"]
 
-    lines = [f"📊 <b>Дайджест КП за 24 часа</b> (на {datetime.now().strftime('%d.%m.%Y %H:%M')})"]
+    lines = [f"📊 <b>Дайджест КП за 24 часа</b> (на {datetime.now(tz=_VL_TZ).strftime('%d.%m.%Y %H:%M')})"]
     lines.append(f"\n📄 Всего КП: <b>{total}</b>")
     lines.append(f"✅ Отправлено: <b>{len(sent)}</b>")
     lines.append(f"📝 Черновиков: <b>{len(draft)}</b>")

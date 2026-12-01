@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from datetime import datetime
@@ -60,14 +61,18 @@ async def handle_kp_intent(message: Message, text: str) -> None:
     not_found: list[str] = []
     async with get_db() as db:
         for item in raw_items:
-            product = await find_product_fuzzy(db, item.get("product", ""))
+            raw_name = item.get("product", "").strip()
+            if not raw_name:
+                not_found.append("(без названия)")
+                continue
+            product = await find_product_fuzzy(db, raw_name)
             if product:
                 entry = dict(product)
                 entry["qty"] = item.get("qty")
                 entry["unit"] = item.get("unit") or product.get("unit", "кг")
                 found_items.append(entry)
             else:
-                not_found.append(item.get("product", ""))
+                not_found.append(raw_name)
 
     if not found_items:
         not_found_str = ", ".join(not_found) if not_found else "неизвестно"
@@ -85,7 +90,10 @@ async def handle_kp_intent(message: Message, text: str) -> None:
     }
 
     try:
-        pdf_bytes = generate_kp_pdf(client_name, found_items, settings)
+        loop = asyncio.get_running_loop()
+        pdf_bytes = await loop.run_in_executor(
+            None, generate_kp_pdf, client_name, found_items, settings
+        )
     except Exception as e:
         logger.error("KP PDF generation failed: %s", e)
         await message.answer("Ошибка при создании КП. Попробуйте ещё раз.")

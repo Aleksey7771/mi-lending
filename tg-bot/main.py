@@ -8,6 +8,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import MenuButtonWebApp, WebAppInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from zoneinfo import ZoneInfo
 
 from config import BOT_TOKEN, MINI_APP_URL
 from handlers import catalog, common, content, dialog_notification, kp, kp_auto, price, style, voice
@@ -45,7 +46,7 @@ async def main() -> None:
             menu_button=MenuButtonWebApp(text="Открыть сайт", web_app=WebAppInfo(url=MINI_APP_URL))
         )
 
-    scheduler = AsyncIOScheduler()
+    scheduler = AsyncIOScheduler(timezone=ZoneInfo("Asia/Vladivostok"))
     scheduler.add_job(send_morning_digest, "cron", hour=6, minute=0, args=[bot])
     scheduler.start()
 
