@@ -28,6 +28,7 @@ WHISPER_MODEL: str = "whisper-large-v3-turbo"
 # Business settings
 MANAGER_CONTACT: str = os.getenv("MANAGER_CONTACT", "@manager")
 RESPONSE_TIME_HOURS: int = int(os.getenv("RESPONSE_TIME_HOURS", "2"))
+MINI_APP_URL: str = os.getenv("MINI_APP_URL", "")
 
 if not BOT_TOKEN:
     raise ValueError("TELEGRAM_BOT_TOKEN не задан в .env")

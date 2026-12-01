@@ -1,15 +1,38 @@
-.vercel
+# Python
 __pycache__/
 *.py[cod]
+*.pyo
 .venv/
-sessions/
+.pytest_cache/
 
-# Local credentials and Telegram authorization sessions
+# Среда
 .env
 .env.*
 !.env.example
+
+# Telegram / Max сессии (Telethon)
+sessions/
 *.session
 *.session-journal
 *.session-wal
 *.session-shm
+
+# База данных
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Логи и временные файлы
 debug.log
+*.log
+*.pdf
+
+# Деплой
+.vercel
+dist/
+build/
+
+# IDE
+.vscode/settings.json
+.idea/

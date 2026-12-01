@@ -53,6 +53,14 @@ ROUTER_SYSTEM_PROMPT = """Ты — классификатор намерений
 - "обнови цену на горбушу" → CATALOG_UPDATE
 - "измени цену" → CATALOG_UPDATE
 - "горбуша 480" → CATALOG_UPDATE
+- "обнови горбушу 480" → CATALOG_UPDATE
+- "горбуша опт 480" → CATALOG_UPDATE
+- "мойва 95" → CATALOG_UPDATE
+- "кета розница 450" → CATALOG_UPDATE
+- "мойва 95 кета 400" → CATALOG_UPDATE
+- "обнови мойву 95 и кету 400" → CATALOG_UPDATE
+- "треска 320 нерка 500" → CATALOG_UPDATE
+- "минтай теперь 150" → CATALOG_UPDATE
 - "покажи каталог" → CATALOG_VIEW
 - "что у нас в наличии" → CATALOG_VIEW
 - "список товаров" → CATALOG_VIEW

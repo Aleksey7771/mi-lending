@@ -714,6 +714,91 @@ body {
 .empty-state-icon { font-size: 48px; margin-bottom: 12px; }
 .empty-state-text { font-size: 15px; }
 
+/* ─── Онбординг ──────────────────────────────────────────────────────────── */
+.onboarding-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 40px 24px calc(40px + var(--safe-bottom));
+  text-align: center;
+}
+
+.onboarding-logo {
+  font-size: 72px;
+  margin-bottom: 20px;
+  animation: pop 0.4s ease;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  80% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.onboarding-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--tg-theme-text-color);
+  margin: 0 0 10px;
+}
+
+.onboarding-sub {
+  font-size: 15px;
+  color: var(--tg-theme-hint-color);
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.onboarding-list {
+  list-style: none;
+  margin: 0 0 32px;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.onboarding-list li {
+  background: var(--tg-theme-secondary-bg-color);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  font-size: 15px;
+  color: var(--tg-theme-text-color);
+  text-align: left;
+  line-height: 1.4;
+}
+
+.onboarding-btn {
+  width: 100%;
+  font-size: 17px;
+  min-height: 54px;
+}
+
+/* ─── Кнопка «Поделиться» ────────────────────────────────────────────────── */
+.btn-share {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  border: 1.5px dashed var(--tg-theme-button-color);
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--tg-theme-button-color);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity var(--transition), background var(--transition);
+  text-align: center;
+  padding: 12px 20px;
+}
+
+.btn-share:active {
+  opacity: 0.75;
+  background: rgba(42,171,238,0.08);
+}
+
 /* ─── Тёмная тема: коррекции ──────────────────────────────────────────────── */
 @media (prefers-color-scheme: dark) {
   .cert-banner {

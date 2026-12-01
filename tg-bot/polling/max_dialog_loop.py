@@ -13,16 +13,27 @@ logger = logging.getLogger(__name__)
 AUTO_SEND_DELAY_SECONDS = 300
 
 
-async def run_one_cycle(bot, offset: int) -> int:
-    updates = await get_updates(offset)
+async def run_one_cycle(bot, marker: int) -> int:
+    updates = await get_updates(marker)
+    new_marker = marker
     for update in updates:
         try:
+            logger.debug("MAX update raw: %s", update)
+            update_type = update.get("update_type", "")
+            if update_type != "message_created":
+                ts = update.get("timestamp", 0)
+                if ts > new_marker:
+                    new_marker = ts
+                continue
             msg = update.get("message", {})
             text = msg.get("body", {}).get("text", "").strip()
             sender = msg.get("sender", {})
-            recipient = msg.get("recipient", {})
-            client_id = str(recipient.get("chat_id", ""))
+            # sender.user_id is the user to reply to
+            client_id = str(sender.get("user_id", ""))
             client_name = sender.get("name", "Клиент")
+            ts = update.get("timestamp", 0)
+            if ts > new_marker:
+                new_marker = ts
             if not text or not client_id:
                 continue
             async with get_db() as db:
@@ -34,9 +45,7 @@ async def run_one_cycle(bot, offset: int) -> int:
                 dialog_id = await save_dialog(db, "max", client_id, client_name, text, response, auto_send_at)
             await notify_owner(bot, dialog_id, client_name, text, response)
         except Exception as e:
-            logger.error("Dialog loop error on update %s: %s", update.get("update_id"), e)
-    if updates:
-        offset = max(u["update_id"] for u in updates) + 1
+            logger.error("Dialog loop error on update: %s", e, exc_info=True)
     async with get_db() as db:
         pending = await get_pending_auto_send(db)
     for row in pending:
@@ -49,11 +58,13 @@ async def run_one_cycle(bot, offset: int) -> int:
                     logger.error("Auto-send failed for dialog %s", row["id"])
         except Exception as e:
             logger.error("Auto-send error for dialog %s: %s", row["id"], e)
-    return offset
+    return new_marker
 
 
 async def run_max_dialog_loop(bot) -> None:
-    offset = 0
+    marker = 0
+
+
     while True:
-        offset = await run_one_cycle(bot, offset)
+        marker = await run_one_cycle(bot, marker)
         await asyncio.sleep(2)

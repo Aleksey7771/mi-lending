@@ -61,41 +61,54 @@ def format_price_list(products: list[dict]) -> str:
     return "\n".join(lines)
 
 
-async def _ai_parse_price_update(text: str) -> dict | None:
-    """Извлекает из текста: товар, тип цены, значение. Возвращает dict или None."""
+async def _ai_parse_price_update(text: str, catalog_names: list[str] | None = None) -> list[dict] | None:
+    """Извлекает из текста исправления цен. Возвращает list[dict] или None."""
+    names_hint = ""
+    if catalog_names:
+        names_hint = f"\nТовары в каталоге: {', '.join(catalog_names)}\n"
+
     prompt = (
-        "Из текста извлеки исправление цены для прайс-листа оптовой торговли морепродуктами.\n"
-        f'Текст: "{text}"\n\n'
-        "Ответь ТОЛЬКО JSON без пояснений:\n"
-        '{"product": "название товара", "type": "опт"|"розница", "value": число}\n\n'
+        "Ты помощник, который разбирает голосовые команды для исправления цен "
+        "в прайс-листе оптовой торговли морепродуктами.\n"
+        f'Текст (может быть с ошибками распознавания голоса): "{text}"\n'
+        f"{names_hint}\n"
+        "Сопоставь названия в тексте с товарами из каталога (учитывай опечатки и падежи).\n"
+        "Ответь ТОЛЬКО JSON-массивом без пояснений:\n"
+        '[{"product": "точное название из каталога", "type": "опт"|"розница", "value": число}, ...]\n\n'
         "Правила:\n"
-        "- product: только название товара (например: горбуша, икра горбуши, кета)\n"
-        "- type: «опт» если оптовая цена, «розница» если розничная; "
-        "если не указано — «опт»\n"
-        "- value: только число (без рублей)\n"
-        "Если не удаётся извлечь — ответь: null"
+        "- product: точное название из каталога (выбери наиболее похожее)\n"
+        "- type: «опт» если оптовая, «розница» если розничная; если не указано — «опт»\n"
+        "- value: только число (13 тысяч → 13000, 2 500 → 2500)\n"
+        "- Если для товара сказано «нету», «нет», «закончилась» — ПРОПУСТИ этот товар (не включай в массив)\n"
+        "- Если в тексте несколько товаров — верни несколько объектов\n"
+        "- Включай только товары с конкретной ценой\n"
+        "Если вообще не удаётся извлечь ни одной цены — ответь: null"
     )
     try:
         response = await _ai_client.chat.completions.create(
             model=config.ROUTER_MODEL,
             messages=[{"role": "user", "content": prompt}],
             temperature=0,
-            max_tokens=80,
+            max_tokens=600,
         )
-        raw = response.choices[0].message.content.strip()
-        if raw.lower() == "null":
+        raw = (response.choices[0].message.content or "").strip()
+        if not raw or raw.lower() == "null":
             return None
-        # strip markdown code fences if present
         raw = raw.strip("`").strip()
         if raw.startswith("json"):
             raw = raw[4:].strip()
         data = json.loads(raw)
-        field = "price_retail" if data.get("type") == "розница" else "price_wholesale"
-        return {
-            "product": str(data.get("product", "")).strip(),
-            "field": field,
-            "value": float(data["value"]),
-        }
+        # Support both list and single dict
+        items = data if isinstance(data, list) else [data]
+        result = []
+        for item in items:
+            field = "price_retail" if item.get("type") == "розница" else "price_wholesale"
+            result.append({
+                "product": str(item.get("product", "")).strip(),
+                "field": field,
+                "value": float(item["value"]),
+            })
+        return result if result else None
     except Exception as e:
         logger.warning("AI price parse failed: %s", e)
         return None
@@ -171,35 +184,39 @@ async def handle_price_correction(message: Message, state: FSMContext) -> None:
     else:
         text = (message.text or "").strip()
 
-    parsed = await _ai_parse_price_update(text)
+    async with get_db() as db:
+        all_products = await get_public_catalog(db)
+    catalog_names = [p["name"] for p in all_products]
+
+    parsed = await _ai_parse_price_update(text, catalog_names)
     if parsed is None:
         await message.answer(
             "Не понял. Скажите или напишите, например:\n"
-            "«горбуша опт 240» или «икра горбуши розница 3500»"
+            "«горбуша опт 240» или «мойва 85 нерка розница 580»"
         )
         return
 
-    name_raw = parsed["product"]
-    price_field = parsed["field"]
-    price_val = parsed["value"]
-    price_label = "розница" if price_field == "price_retail" else "опт"
-
+    updated_lines = []
     async with get_db() as db:
-        product = await find_product_fuzzy(db, name_raw)
-        if product is None:
-            await message.answer(
-                f"Товар «{name_raw}» не найден в каталоге. "
-                "Проверьте название командой /catalog."
-            )
-            return
-        await update_product(db, product["name"], **{price_field: price_val})
+        for item in parsed:
+            product = await find_product_fuzzy(db, item["product"])
+            if product is None:
+                await message.answer(f"⚠️ Товар «{item['product']}» не найден, пропускаю.")
+                continue
+            await update_product(db, product["name"], **{item["field"]: item["value"]})
+            label = "розница" if item["field"] == "price_retail" else "опт"
+            updated_lines.append(f"✅ {product['name']}: {label} → {item['value']:,.0f} ₽")
         products = await get_public_catalog(db)
+
+    if not updated_lines:
+        await message.answer("Ни одного товара не обновлено. Проверьте каталог (/catalog).")
+        return
 
     await state.update_data(price_products=products)
     await state.set_state(PriceStates.waiting_confirmation)
     text_updated = format_price_list(products)
     await message.answer(
-        f"✅ {product['name']}: {price_label} → {price_val:,.0f} ₽\n\n"
+        "\n".join(updated_lines) + "\n\n"
         + text_updated + "\n\nЦены актуальны? Публикуем?",
         reply_markup=_confirm_keyboard(),
     )

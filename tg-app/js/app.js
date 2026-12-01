@@ -25,13 +25,39 @@ function initTelegram() {
   });
 }
 
+// ─── Онбординг ────────────────────────────────────────────────────────────────
+
+function initOnboarding() {
+  const seen = localStorage.getItem("trd_onboarding_seen");
+
+  // Имя пользователя из Telegram
+  const firstName = tg?.initDataUnsafe?.user?.first_name;
+  if (firstName) {
+    document.getElementById("onboarding-greeting").textContent = `Привет, ${firstName}!`;
+  }
+
+  if (!seen) {
+    // Первый запуск — показываем онбординг
+    SCREENS.forEach((s) => {
+      document.getElementById("screen-" + s)?.classList.remove("active");
+    });
+    document.getElementById("screen-onboarding").classList.add("active");
+  }
+
+  document.getElementById("btn-onboarding-start")?.addEventListener("click", () => {
+    localStorage.setItem("trd_onboarding_seen", "1");
+    document.getElementById("screen-onboarding").classList.remove("active");
+    showScreen("catalog", false);
+  });
+}
+
 // ─── Навигация ────────────────────────────────────────────────────────────────
 
 // Стек экранов: ["catalog"] | ["catalog", "product"]
 const screenStack = ["catalog"];
 
 // Все экраны приложения
-const SCREENS = ["catalog", "price", "contacts", "product"];
+const SCREENS = ["catalog", "price", "contacts", "product", "onboarding"];
 
 /** Показываем экран по id. push=true — анимация вправо (slide-in); false — прямой переход */
 function showScreen(id, push = false) {
@@ -393,13 +419,26 @@ function renderContacts() {
       <a class="btn-secondary" href="tel:${COMPANY.phone2.replace(/[^+\d]/g, "")}">
         ${COMPANY.phone2}
       </a>
+      <button class="btn-share" id="btn-share">🔗 Поделиться с другом</button>
     </div>`;
+
+  document.getElementById("btn-share")?.addEventListener("click", () => {
+    const shareUrl = "https://t.me/MenedgerIrka_bot";
+    const shareText = "Оптовый каталог морепродуктов с Дальнего Востока — икра, лосось, морепродукты по оптовым ценам";
+    const url = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+    if (tg) {
+      tg.openTelegramLink(url);
+    } else {
+      window.open(url, "_blank");
+    }
+  });
 }
 
 // ─── Запуск ───────────────────────────────────────────────────────────────────
 
 function init() {
   initTelegram();
+  initOnboarding();
   initNavigation();
   renderCategoryTabs();
   renderProductList();

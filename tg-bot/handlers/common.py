@@ -1,9 +1,9 @@
 from aiogram import Router, F
 from aiogram.filters import CommandStart, Command
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 from openai import AsyncOpenAI
 
-from config import OPENROUTER_API_KEY
+from config import OPENROUTER_API_KEY, MINI_APP_URL
 
 router = Router()
 
@@ -29,19 +29,25 @@ SYSTEM_PROMPT = (
     "Если вопрос на русском — отвечай на русском."
 )
 
+CATALOG_URL = MINI_APP_URL or "https://poetic-bombolone-127f3b.netlify.app"
+
 WELCOME_TEXT = (
-    "👋 Привет! Я твой AI-помощник.\n\n"
-    "Я умею:\n"
-    "• Отвечать на любые вопросы\n"
-    "• Писать тексты, посты, письма\n"
-    "• Разбирать и анализировать таблицы и данные\n"
-    "• Переводить с любого языка\n"
-    "• Объяснять сложные темы простым языком\n"
-    "• Помогать с кодом и техническими задачами\n\n"
+    "👋 Привет! Я бот Торгового Рыбного Дома.\n\n"
+    "🛒 Нажми кнопку ниже, чтобы открыть каталог с ценами.\n\n"
     "Команды:\n"
+    "/catalog — открыть каталог\n"
     "/model — выбрать модель AI\n\n"
-    "Просто напиши мне что-нибудь! 🚀"
+    "Или просто напиши вопрос — отвечу! 🚀"
 )
+
+
+def _catalog_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(
+            text="🛒 Открыть каталог",
+            web_app=WebAppInfo(url=CATALOG_URL),
+        )
+    ]])
 
 
 def _model_keyboard() -> InlineKeyboardMarkup:
@@ -54,7 +60,12 @@ def _model_keyboard() -> InlineKeyboardMarkup:
 
 @router.message(CommandStart())
 async def cmd_start(message: Message) -> None:
-    await message.answer(WELCOME_TEXT)
+    await message.answer(WELCOME_TEXT, reply_markup=_catalog_keyboard())
+
+
+@router.message(Command("catalog"))
+async def cmd_catalog(message: Message) -> None:
+    await message.answer("🛒 Каталог морепродуктов ТРД:", reply_markup=_catalog_keyboard())
 
 
 @router.message(Command("help"))

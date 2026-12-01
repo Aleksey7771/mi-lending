@@ -14,9 +14,9 @@ from aiogram.types import (
 
 from ai.generator import generate_post
 from ai.router import detect_intent
-from db.catalog import get_all_products, get_product, find_product_fuzzy
+from db.catalog import get_all_products, get_product, find_product_fuzzy, update_product
 from db.catalog import get_public_catalog
-from handlers.price import format_price_list, PriceStates, _confirm_keyboard
+from handlers.price import format_price_list, PriceStates, _confirm_keyboard, _ai_parse_price_update
 from db.database import get_db
 from db.style import get_style_profile
 from platforms import max_content, telegram_channel
@@ -48,6 +48,32 @@ def _extract_product_name(text: str) -> str | None:
     nouns = [w for w in words if len(w) > 3 and w.lower() not in
              ("напиши", "пост", "сделай", "создай", "отправь")]
     return nouns[0].capitalize() if nouns else None
+
+
+async def _try_update_prices(message: Message, text: str) -> bool:
+    """Парсит текст как обновление цен и обновляет БД. Возвращает True если хоть что-то обновлено."""
+    async with get_db() as db:
+        all_products = await get_public_catalog(db)
+    catalog_names = [p["name"] for p in all_products]
+
+    parsed = await _ai_parse_price_update(text, catalog_names)
+    if not parsed:
+        return False
+
+    updated_lines = []
+    async with get_db() as db:
+        for item in parsed:
+            product = await find_product_fuzzy(db, item["product"])
+            if product is None:
+                continue
+            await update_product(db, product["name"], **{item["field"]: item["value"]})
+            label = "розница" if item["field"] == "price_retail" else "опт"
+            updated_lines.append(f"✅ {product['name']}: {label} → {item['value']:,.0f} ₽")
+
+    if updated_lines:
+        await message.answer("\n".join(updated_lines) + "\n\nЦены обновлены в каталоге.")
+        return True
+    return False
 
 
 def _preview_keyboard() -> InlineKeyboardMarkup:
@@ -113,20 +139,12 @@ async def process_text_command(message: Message, state: FSMContext, text: str) -
         await message.answer("\n".join(lines))
 
     elif intent in ("CATALOG_ADD", "CATALOG_UPDATE"):
-        name = _extract_product_name(text)
-        if name:
-            async with get_db() as db:
-                product = await get_product(db, name)
-            if product is None:
-                await message.answer(
-                    f"Товар «{name}» не найден в каталоге. "
-                    "Проверьте название командой /catalog."
-                )
-                return
-        await message.answer(
-            "Управление каталогом — команда /catalog\n"
-            "Редактирование через кнопки в каталоге."
-        )
+        updated = await _try_update_prices(message, text)
+        if not updated:
+            await message.answer(
+                "Не понял какой товар и цену обновить.\n"
+                "Пример: «горбуша 480» или «мойва 95 кета розница 450»"
+            )
 
     elif intent == "KP":
         await handle_kp_intent(message, text)
@@ -141,13 +159,17 @@ async def process_text_command(message: Message, state: FSMContext, text: str) -
                              reply_markup=_confirm_keyboard())
 
     else:
-        await message.answer(
-            "Не понял команду. Что хотите сделать?\n\n"
-            "📝 <b>Пост</b> — «напиши пост про горбушу»\n"
-            "💰 <b>Прайс</b> — «прайс» или «покажи цены»\n"
-            "📄 <b>КП</b> — «сделай КП на краба»\n"
-            "📦 <b>Каталог</b> — «что у нас есть»"
-        )
+        # Роутер вернул OTHER — на случай если не распознал обновление цены, пробуем ещё раз
+        updated = await _try_update_prices(message, text)
+        if not updated:
+            await message.answer(
+                "Не понял команду. Что хотите сделать?\n\n"
+                "📝 <b>Пост</b> — «напиши пост про горбушу»\n"
+                "💰 <b>Прайс</b> — «прайс» или «покажи цены»\n"
+                "📄 <b>КП</b> — «сделай КП Иванову горбуша 500кг»\n"
+                "📦 <b>Каталог</b> — «что у нас есть»\n"
+                "✏️ <b>Цена</b> — «горбуша 480» или «мойва 95»"
+            )
 
 
 @router.message(F.text & ~F.text.startswith("/"))

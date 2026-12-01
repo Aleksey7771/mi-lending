@@ -8,19 +8,15 @@ logger = logging.getLogger(__name__)
 _MAX_API_BASE = "https://botapi.max.ru"
 
 
-def _get_client() -> httpx.AsyncClient:
-    return httpx.AsyncClient()
+def _headers() -> dict:
+    return {"Authorization": config.MAX_DIALOG_BOT_TOKEN}
 
 
 async def get_updates(offset: int = 0) -> list[dict]:
-    url = (
-        f"{_MAX_API_BASE}/updates"
-        f"?access_token={config.MAX_DIALOG_BOT_TOKEN}"
-        f"&offset={offset}&limit=100&timeout=5"
-    )
+    url = f"{_MAX_API_BASE}/updates?offset={offset}&limit=100&timeout=5"
     try:
-        async with _get_client() as client:
-            resp = await client.get(url, timeout=10)
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(url, headers=_headers(), timeout=10)
         if resp.status_code != 200:
             logger.error("Max dialog get_updates %s: %s", resp.status_code, resp.text)
             return []
@@ -30,12 +26,17 @@ async def get_updates(offset: int = 0) -> list[dict]:
         return []
 
 
-async def send_message(chat_id: str, text: str) -> bool:
-    url = f"{_MAX_API_BASE}/messages?access_token={config.MAX_DIALOG_BOT_TOKEN}"
-    payload = {"recipient": {"chat_id": chat_id}, "type": "text", "text": text}
+async def send_message(user_id: str, text: str) -> bool:
+    url = f"{_MAX_API_BASE}/messages"
     try:
-        async with _get_client() as client:
-            resp = await client.post(url, json=payload, timeout=10)
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(
+                url,
+                params={"user_id": int(user_id)},
+                json={"text": text},
+                headers=_headers(),
+                timeout=10,
+            )
         if resp.status_code != 200:
             logger.error("Max dialog send_message %s: %s", resp.status_code, resp.text)
             return False
