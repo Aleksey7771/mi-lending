@@ -20,6 +20,7 @@ from handlers.price import format_price_list, PriceStates, _confirm_keyboard
 from db.database import get_db
 from db.style import get_style_profile
 from platforms import max_content, telegram_channel
+from handlers.kp_auto import handle_kp_intent
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +127,9 @@ async def process_text_command(message: Message, state: FSMContext, text: str) -
             "Управление каталогом — команда /catalog\n"
             "Редактирование через кнопки в каталоге."
         )
+
+    elif intent == "KP":
+        await handle_kp_intent(message, text)
 
     elif intent == "PRICE":
         async with get_db() as db:
