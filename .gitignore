@@ -36,3 +36,5 @@ build/
 # IDE
 .vscode/settings.json
 .idea/
+
+tg-bot/
